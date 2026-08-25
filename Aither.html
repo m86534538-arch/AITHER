@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aither AI - Chat History</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #212121;
+            color: #ffffff;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        /* Sidebar for Chat History */
+        .sidebar {
+            width: 260px;
+            background-color: #171717;
+            border-right: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        .new-chat-btn {
+            background-color: transparent;
+            border: 1px solid #444;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 14px;
+            margin-bottom: 15px;
+            transition: background 0.2s;
+        }
+        .new-chat-btn:hover {
+            background-color: #2f2f2f;
+        }
+        .history-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .history-item {
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #b4b4b4;
+        }
+        .history-item:hover {
+            background-color: #212121;
+            color: white;
+        }
+        /* Main Chat Area */
+        .main-chat {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background-color: #212121;
+        }
+        .header {
+            padding: 15px;
+            background-color: #171717;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #10a37f;
+            border-bottom: 1px solid #333;
+        }
+        .chat-box {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+        .message {
+            padding: 12px 16px;
+            border-radius: 10px;
+            max-width: 85%;
+            line-height: 1.5;
+            word-wrap: break-word;
+            font-size: 15px;
+        }
+        .user-msg {
+            background-color: #2f2f2f;
+            align-self: flex-end;
+        }
+        .ai-msg {
+            background-color: #10a37f;
+            color: white;
+            align-self: flex-start;
+        }
+        .input-area {
+            padding: 15px;
+            background-color: #212121;
+            border-top: 1px solid #333;
+            display: flex;
+            gap: 10px;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+        textarea {
+            flex-grow: 1;
+            background-color: #2f2f2f;
+            border: 1px solid #444;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            resize: none;
+            height: 24px;
+            font-size: 15px;
+            outline: none;
+        }
+        button.send-btn {
+            background-color: #10a37f;
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        /* Mobile Responsive adjustments */
+        @media (max-width: 600px) {
+            .sidebar { display: none; } /* ചെറിയ ഫോണുകളിൽ സൈഡ്‌ബാർ ഹൈഡ് ചെയ്യാൻ */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <button class="new-chat-btn" onclick="startNewChat()">+ New Chat</button>
+        <div class="history-list" id="historyList">
+            <!-- Saved chats will appear here -->
+        </div>
+    </div>
+
+    <!-- Main Chat Window -->
+    <div class="main-chat">
+        <div class="header">Aither AI</div>
+        
+        <div class="chat-box" id="chatBox">
+            <div class="message ai-msg" id="statusMsg">Loading AI model into browser memory... Please wait.</div>
+        </div>
+
+        <div class="input-area">
+            <textarea id="userInput" placeholder="Message Aither AI..." rows="1" disabled></textarea>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { CreateWebWorkerMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
+
+        let engine;
+        const chatBox = document.getElementById('chatBox');
+        const statusMsg = document.getElementById('statusMsg');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const historyList = document.getElementById('historyList');
+
+        const selectedModel = "Llama-3-8B-Instruct-q4f32_1-MLC";
+        
+        // ചാറ്റ് ഹിസ്റ്ററി ഓർമ്മിച്ചു വെക്കാൻ (Memory / Conversation Array)
+        let messages = [
+            { role: "system", content: "You are Aither AI, an advanced, direct, and helpful assistant." }
+        ];
+
+        async function initEngine() {
+            try {
+                engine = await CreateWebWorkerMLCEngine(
+                    new Worker("https://esm.run/@mlc-ai/web-llm/lib/worker.js", { type: "module" }),
+                    selectedModel,
+                    {
+                        initProgressCallback: (progress) => {
+                            statusMsg.innerText = progress.text;
+                        }
+                    }
+                );
+                statusMsg.innerText = "Aither AI is ready! Type your prompt below.";
+                userInput.disabled = false;
+                sendBtn.disabled = false;
+                loadHistory();
+            } catch (err) {
+                statusMsg.innerText = "Failed to load model. Ensure WebGPU is supported.";
+                statusMsg.style.backgroundColor = "#d9534f";
+            }
+        }
+
+        initEngine();
+
+        window.sendMessage = async function() {
+            const promptText = userInput.value.trim();
+            if (!promptText || !engine) return;
+
+            // യൂസർ മെസ്സേജ് ഹിസ്റ്ററിയിലേക്ക് ആഡ് ചെയ്യുന്നു
+            messages.push({ role: "user", content: promptText });
+            
+            chatBox.innerHTML += `<div class="message user-msg">${escapeHtml(promptText)}</div>`;
+            userInput.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            const aiMsgId = 'ai-' + Date.now();
+            chatBox.innerHTML += `<div class="message ai-msg" id="${aiMsgId}">...</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const replyElem = document.getElementById(aiMsgId);
+                
+                // മുമ്പത്തെ എല്ലാ ചാറ്റുകളും ഒന്നിച്ച് എഐക്ക് കൊടുക്കുന്നു (അതുകൊണ്ട് ഓർമ്മയുണ്ടാകും)
+                const chunks = await engine.chat.completions.create({
+                    messages: messages,
+                    stream: true,
+                });
+
+                let fullReply = "";
+                for await (const chunk of chunks) {
+                    const delta = chunk.choices[0]?.delta?.content || "";
+                    fullReply += delta;
+                    replyElem.innerText = fullReply;
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                }
+
+                // എഐയുടെ മറുപടിയും ഹിസ്റ്ററിയിലേക്ക് സേവ് ചെയ്യുന്നു
+                messages.push({ role: "assistant", content: fullReply });
+                saveToLocalStorage();
+
+            } catch (error) {
+                document.getElementById(aiMsgId).innerText = "Error generating response.";
+            }
+        }
+
+        function saveToLocalStorage() {
+            // ഫോണിൽ ചാറ്റ് സേവ് ചെയ്തു വെക്കുന്നു
+            localStorage.setItem('aither_chats', JSON.stringify(messages));
+            updateSidebar();
+        }
+
+        function loadHistory() {
+            const saved = localStorage.getItem('aither_chats');
+            if (saved) {
+                try {
+                    messages = JSON.parse(saved);
+                    chatBox.innerHTML = ''; // സ്റ്റാറ്റസ് മെസ്സേജ് മാറ്റുന്നു
+                    // സേവ് ചെയ്ത ചാറ്റുകൾ സ്ക്രീനിൽ കാണിക്കുന്നു
+                    for (let i = 1; i < messages.length; i++) {
+                        const cls = messages[i].role === 'user' ? 'user-msg' : 'ai-msg';
+                        chatBox.innerHTML += `<div class="message ${cls}">${escapeHtml(messages[i].content)}</div>`;
+                    }
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                    updateSidebar();
+                } catch (e) {}
+            }
+        }
+
+        window.startNewChat = function() {
+            messages = [{ role: "system", content: "You are Aither AI, an advanced, direct, and helpful assistant." }];
+            localStorage.removeItem('aither_chats');
+            chatBox.innerHTML = `<div class="message ai-msg">New chat started. Ask me anything!</div>`;
+            updateSidebar();
+        }
+
+        function updateSidebar() {
+            historyList.innerHTML = '';
+            // ആദ്യത്തെ യൂസർ ചോദ്യം എടുത്ത് സൈഡ്‌ബാർ ടൈറ്റിൽ ആയി വെക്കുന്നു
+            const firstUserMsg = messages.find(m => m.role === 'user');
+            if (firstUserMsg) {
+                historyList.innerHTML += `<div class="history-item">${escapeHtml(firstUserMsg.content)}</div>`;
+            }
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+</html>
