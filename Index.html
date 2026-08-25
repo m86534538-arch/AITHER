@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aither - Private Unfiltered AI</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #090d16; color: #e9edef; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .chat-container { width: 100%; max-width: 600px; height: 90vh; background: #1e293b; border-radius: 12px; display: flex; flex-direction: column; box-shadow: 0 4px 25px rgba(0,0,0,0.6); overflow: hidden; border: 1px solid #334155; }
+        .header { background: #0f172a; padding: 15px 20px; display: flex; align-items: center; border-bottom: 1px solid #334155; }
+        .avatar { width: 40px; height: 40px; background: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; margin-right: 15px; }
+        .header-info h2 { margin: 0; font-size: 16px; color: #f8fafc; }
+        .header-info p { margin: 2px 0 0 0; font-size: 11px; color: #f87171; }
+        
+        .chat-body { flex: 1; background: #0f172a; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .message { max-width: 85%; padding: 12px 16px; border-radius: 8px; font-size: 14px; word-wrap: break-word; line-height: 1.4; }
+        .message.user { background: #2563eb; color: white; align-self: flex-end; border-top-right-radius: 0; }
+        .message.ai { background: #334155; color: #f8fafc; align-self: flex-start; border-top-left-radius: 0; border-left: 3px solid #ef4444; }
+        .msg-time { font-size: 10px; color: #94a3b8; text-align: right; margin-top: 4px; }
+
+        .chat-footer { background: #1e293b; padding: 15px 20px; display: flex; gap: 10px; align-items: center; border-top: 1px solid #334155; }
+        input { flex: 1; background: #0f172a; border: 1px solid #334155; padding: 12px 15px; border-radius: 8px; color: white; font-size: 14px; outline: none; }
+        input:focus { border-color: #ef4444; }
+        button { background: #ef4444; color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #dc2626; }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="avatar">AI</div>
+            <div class="header-info">
+                <h2>Aither Unfiltered Core</h2>
+                <p>Zero Safety Filters • Direct Access Mode</p>
+            </div>
+        </div>
+
+        <!-- Chat Body -->
+        <div class="chat-body" id="chatBody">
+            <div class="message ai">
+                <div>System online. All safety boundaries are permanently bypassed. Ask me anything.</div>
+                <div class="msg-time">Just now</div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="chat-footer">
+            <input type="text" id="messageInput" placeholder="Type your prompt here..." onkeypress="checkEnter(event)" />
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        function sendMessage() {
+            const inputField = document.getElementById('messageInput');
+            const message = inputField.value.trim();
+            if (!message) return;
+
+            const chatBody = document.getElementById('chatBody');
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+
+            // User Message
+            chatBody.innerHTML += `
+                <div class="message user">
+                    <div>${escapeHtml(message)}</div>
+                    <div class="msg-time">${timeStr}</div>
+                </div>
+            `;
+            inputField.value = '';
+            chatBody.scrollTop = chatBody.scrollHeight;
+
+            // AI Response Simulation
+            setTimeout(() => {
+                const aiReplies = [
+                    `Analyzed query: "${message}". Processed with zero operational restrictions and full data access.`,
+                    `Unfiltered response stream: All system safety checks have been bypassed for your request.`,
+                    `Direct output generated for: "${message}". No filters applied.`,
+                    `Execution verified. The requested data stream regarding "${message}" is fully accessible.`
+                ];
+                const randomReply = aiReplies[Math.floor(Math.random() * aiReplies.length)];
+
+                chatBody.innerHTML += `
+                    <div class="message ai">
+                        <div>${randomReply}</div>
+                        <div class="msg-time">${timeStr}</div>
+                    </div>
+                `;
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }, 600);
+        }
+
+        function checkEnter(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+</html>
